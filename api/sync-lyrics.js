@@ -1,0 +1,30 @@
+// Vercel sunucu fonksiyonu: POST /api/sync-lyrics  { trackId, lyrics? }  ->  { lrc, lines }
+import { syncTrackLyrics } from '../lib/syncLyrics.js';
+
+const ALLOWED_ORIGINS = ['https://osmanuguz.github.io', 'http://localhost:5173', 'http://localhost:4173'];
+
+export const config = { maxDuration: 300 };
+
+export default async function handler(req, res) {
+  const origin = req.headers.origin || '';
+  res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0]);
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Vary', 'Origin');
+
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Sadece POST' });
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const trackId = String(body.trackId || '').trim();
+    if (!/^[A-Za-z0-9_-]{3,80}$/.test(trackId)) {
+      return res.status(400).json({ error: 'Geçersiz trackId' });
+    }
+    const lyrics = typeof body.lyrics === 'string' ? body.lyrics.slice(0, 8000) : undefined;
+    const out = await syncTrackLyrics({ trackId, lyrics, apiKey: process.env.GEMINI_API_KEY });
+    return res.status(200).json(out);
+  } catch (err) {
+    return res.status(500).json({ error: err instanceof Error ? err.message : 'Bilinmeyen hata' });
+  }
+}

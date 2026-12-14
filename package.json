@@ -1,0 +1,10 @@
+{
+  "name": "ozsound-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OzSound sunucu fonksiyonları — Gemini ile şarkı sözü zamanlama",
+  "engines": {
+    "node": ">=20"
+  }
+}
