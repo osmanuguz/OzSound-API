@@ -22,7 +22,13 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Geçersiz trackId' });
     }
     const lyrics = typeof body.lyrics === 'string' ? body.lyrics.slice(0, 8000) : undefined;
-    const out = await syncTrackLyrics({ trackId, lyrics, apiKey: process.env.GEMINI_API_KEY });
+    const durationSec = Number.isFinite(Number(body.durationSec)) ? Number(body.durationSec) : undefined;
+    const out = await syncTrackLyrics({
+      trackId,
+      lyrics,
+      durationSec,
+      apiKey: process.env.GEMINI_API_KEY,
+    });
     return res.status(200).json(out);
   } catch (err) {
     return res.status(500).json({ error: err instanceof Error ? err.message : 'Bilinmeyen hata' });
