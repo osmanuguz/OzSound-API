@@ -3,7 +3,7 @@ import { syncTrackLyrics } from '../lib/syncLyrics.js';
 
 const ALLOWED_ORIGINS = ['https://osmanuguz.github.io', 'http://localhost:5173', 'http://localhost:4173'];
 
-export const config = { maxDuration: 300 };
+export const config = { maxDuration: 60 };
 
 export default async function handler(req, res) {
   const origin = req.headers.origin || '';

@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/sync-lyrics.js": {
+      "maxDuration": 60
+    }
+  }
+}
