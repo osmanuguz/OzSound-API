@@ -27,6 +27,7 @@ export default async function handler(req, res) {
       trackId,
       lyrics,
       durationSec,
+      groqApiKey: process.env.GROQ_API_KEY,
       apiKey: process.env.GEMINI_API_KEY,
     });
     return res.status(200).json(out);
