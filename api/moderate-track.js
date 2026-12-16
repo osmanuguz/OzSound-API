@@ -107,18 +107,39 @@ JSON formatı:
   throw lastErr || new Error('Gemini analiz yanıt vermedi');
 }
 
+const rateMap = new Map();
+function isRateLimited(ip, limitPerMin = 15) {
+  const now = Date.now();
+  const entry = rateMap.get(ip) || { count: 0, resetAt: now + 60_000 };
+  if (now > entry.resetAt) {
+    entry.count = 0;
+    entry.resetAt = now + 60_000;
+  }
+  entry.count += 1;
+  rateMap.set(ip, entry);
+  return entry.count > limitPerMin;
+}
+
 export default async function handler(req, res) {
   const origin = req.headers.origin || '';
-  res.setHeader(
-    'Access-Control-Allow-Origin',
-    ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0]
-  );
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Vary', 'Origin');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Sadece POST' });
+
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
+    .split(',')[0]
+    .trim();
+  if (isRateLimited(ip, 15)) {
+    return res.status(429).json({ error: 'Çok fazla istek gönderildi. Lütfen 1 dakika sonra tekrar dene.' });
+  }
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
