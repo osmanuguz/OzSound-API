@@ -1,7 +1,13 @@
 // Vercel sunucu fonksiyonu: POST /api/sync-lyrics  { trackId, lyrics? }  ->  { lrc, lines }
 import { syncTrackLyrics } from '../lib/syncLyrics.js';
 
-const ALLOWED_ORIGINS = ['https://osmanuguz.github.io', 'http://localhost:5173', 'http://localhost:4173'];
+const ALLOWED_ORIGINS = [
+  'https://ozsound.com',
+  'https://www.ozsound.com',
+  'https://osmanuguz.github.io',
+  'http://localhost:5173',
+  'http://localhost:4173',
+];
 
 export const config = { maxDuration: 60 };
 
