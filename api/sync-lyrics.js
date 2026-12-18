@@ -6,8 +6,7 @@ const ALLOWED_ORIGINS = [
   'https://ozsound.com',
   'https://www.ozsound.com',
   'https://osmanuguz.github.io',
-  'http://localhost:5173',
-  'http://localhost:4173',
+  ...(process.env.ALLOW_LOCALHOST === '1' ? ['http://localhost:5173', 'http://localhost:4173'] : []),
 ];
 
 export const config = { maxDuration: 60 };
@@ -15,6 +14,12 @@ export const config = { maxDuration: 60 };
 const rateMap = new Map();
 function isRateLimited(ip, limitPerMin = 10) {
   const now = Date.now();
+  if (rateMap.size > 5000) {
+    for (const [k, v] of rateMap) {
+      if (now > v.resetAt) rateMap.delete(k);
+    }
+    if (rateMap.size > 5000) rateMap.clear();
+  }
   const entry = rateMap.get(ip) || { count: 0, resetAt: now + 60_000 };
   if (now > entry.resetAt) {
     entry.count = 0;
@@ -46,7 +51,9 @@ export default async function handler(req, res) {
     return res.status(authCheck.status).json({ error: authCheck.error });
   }
 
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
+  const ip = String(
+    req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown'
+  )
     .split(',')[0]
     .trim();
   if (isRateLimited(ip, 10)) {
@@ -69,7 +76,7 @@ export default async function handler(req, res) {
       apiKey: process.env.GEMINI_API_KEY,
     });
     return res.status(200).json(out);
-  } catch (err) {
-    return res.status(500).json({ error: err instanceof Error ? err.message : 'Bilinmeyen hata' });
+  } catch {
+    return res.status(500).json({ error: 'Söz senkronizasyon servisi geçici olarak yanıt veremedi.' });
   }
 }
