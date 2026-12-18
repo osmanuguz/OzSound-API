@@ -1,5 +1,6 @@
 // Vercel sunucu fonksiyonu: POST /api/moderate-track
 // Yüklenen şarkının başlık, sanatçı ve sözlerini Gemini AI ile telif hakkı, argo/küfür (E) ve spam açısından analiz eder.
+import { verifyFirebaseIdToken } from '../lib/verifyFirebaseToken.js';
 
 const ALLOWED_ORIGINS = [
   'https://ozsound.com',
@@ -126,13 +127,23 @@ export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', origin);
   }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Vary', 'Origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Sadece POST' });
+
+  const authCheck = await verifyFirebaseIdToken(req);
+  if (!authCheck.ok) {
+    return res.status(authCheck.status).json({ error: authCheck.error });
+  }
+  if (!authCheck.user.isAdmin) {
+    return res.status(403).json({ error: 'Bu işlem yalnızca yönetici hesabı için yetkilidir.' });
+  }
 
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
     .split(',')[0]
