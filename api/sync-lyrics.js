@@ -66,17 +66,25 @@ export default async function handler(req, res) {
     if (!/^[A-Za-z0-9_-]{3,80}$/.test(trackId)) {
       return res.status(400).json({ error: 'Geçersiz trackId' });
     }
+    const authHeader = String(req.headers.authorization || '').trim();
+    const idToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
     const lyrics = typeof body.lyrics === 'string' ? body.lyrics.slice(0, 8000) : undefined;
     const durationSec = Number.isFinite(Number(body.durationSec)) ? Number(body.durationSec) : undefined;
     const out = await syncTrackLyrics({
       trackId,
       lyrics,
       durationSec,
+      idToken,
+      requesterUid: authCheck.user.uid,
+      isAdmin: authCheck.user.isAdmin,
       groqApiKey: process.env.GROQ_API_KEY,
       apiKey: process.env.GEMINI_API_KEY,
     });
     return res.status(200).json(out);
-  } catch {
+  } catch (err) {
+    if (err && err.statusCode === 403) {
+      return res.status(403).json({ error: 'Bu parçanın sözlerini yalnızca sahibi veya yönetici senkronize edebilir.' });
+    }
     return res.status(500).json({ error: 'Söz senkronizasyon servisi geçici olarak yanıt veremedi.' });
   }
 }
